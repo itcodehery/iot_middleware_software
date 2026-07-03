@@ -1,0 +1,23 @@
+[package]
+name = "pi_ingestion"
+version = "0.1.0"
+edition = "2021"
+description = "Rust-based deterministic sensor ingestion for Raspberry Pi Zero W"
+
+[dependencies]
+# Tokio for asynchronous runtime (needed by rumqttc)
+tokio = { version = "1.28", features = ["full"] }
+
+# MQTT Client for sending JSON to the orchestrator laptop
+rumqttc = "0.22"
+
+# Serde for JSON serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Raspberry Pi Peripheral Access Library (GPIO, I2C, SPI)
+# Used to actually read the hardware sensors
+rppal = "0.14"
+
+# For generating timestamps
+chrono = "0.4"

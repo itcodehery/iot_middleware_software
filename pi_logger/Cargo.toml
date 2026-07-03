@@ -1,0 +1,17 @@
+[package]
+name = "pi_logger"
+version = "0.1.0"
+edition = "2021"
+description = "Headless data logger for Raspberry Pi Zero W to collect datasets"
+
+[dependencies]
+# Serde for JSON serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Raspberry Pi Peripheral Access Library (GPIO, I2C, SPI)
+# Used to actually read the hardware sensors
+rppal = "0.14"
+
+# For generating timestamps
+chrono = "0.4"
