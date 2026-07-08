@@ -357,6 +357,7 @@ dependencies = [
  "rumqttc",
  "serde",
  "serde_json",
+ "simple-dht11",
  "tokio",
 ]
 
@@ -633,6 +634,15 @@ checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
 dependencies = [
  "errno",
  "libc",
+]
+
+[[package]]
+name = "simple-dht11"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1646557316bbfc1e120f5dac72882fd40b48a09d6f156040daa9dd25ccc70cb3"
+dependencies = [
+ "rppal",
 ]
 
 [[package]]

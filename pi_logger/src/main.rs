@@ -1,6 +1,6 @@
 use chrono::Utc;
-// use rppal::gpio::Gpio;
-// use rppal::i2c::I2c;
+use rppal::gpio::Gpio;
+use simple_dht11::dht11::Dht11;
 use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -12,19 +12,18 @@ use std::thread;
 // ==========================================
 #[derive(Serialize, Deserialize, Debug)]
 struct VibrationData {
-    avg_g: f32,
-    peak_g: f32,
+    is_vibrating: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 struct TemperatureData {
     current_c: f32,
+    humidity_percent: f32,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 struct AudioData {
-    dominant_freq_hz: f32,
-    amplitude_db: f32,
+    is_loud: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -45,6 +44,11 @@ const LOGGING_DURATION_MINUTES: u64 = 60;
 const POLLING_INTERVAL_MS: u64 = 5000; 
 const LOG_FILE_PATH: &str = "machinery_dataset.jsonl";
 
+// GPIO Pins (BCM numbering)
+const VIBRATION_PIN: u8 = 17;
+const AUDIO_PIN: u8 = 27;
+const DHT11_PIN: u8 = 22;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("Starting Headless Data Logger on Raspberry Pi Zero W...");
     println!("Logging data to {} for {} minutes.", LOG_FILE_PATH, LOGGING_DURATION_MINUTES);
@@ -60,9 +64,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ==========================================
     // 4. Setup Hardware Sensors (rppal)
     // ==========================================
-    // Uncomment and configure when connecting physical pins
-    // let mut i2c = I2c::new()?;
-    // i2c.set_slave_address(0x53)?; // Example: ADXL345
+    let gpio = Gpio::new()?;
+    let vibration_sensor = gpio.get(VIBRATION_PIN)?.into_input();
+    let audio_sensor = gpio.get(AUDIO_PIN)?.into_input();
+    let mut dht11 = Dht11::new(DHT11_PIN);
 
     let start_time = Instant::now();
     let duration_limit = Duration::from_secs(LOGGING_DURATION_MINUTES * 60);
@@ -72,26 +77,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ==========================================
     while start_time.elapsed() < duration_limit {
         
-        // --- Simulated Sensor Reading ---
-        // Replace these dummy functions with actual I2C/GPIO read logic.
-        let v_peak = read_vibration_peak();
-        let t_curr = read_temperature();
-        let a_freq = read_audio_frequency();
+        let is_vibrating = vibration_sensor.is_high(); // Adjust logic if sensor is active low
+        let is_loud = audio_sensor.is_high(); // Adjust logic if sensor is active low
+
+        let mut t_curr = 0.0;
+        let mut h_curr = 0.0;
+        
+        // simple-dht11 handles retries internally and returns the successful reading
+        let reading = dht11.get_reading();
+        t_curr = reading.temperature;
+        h_curr = reading.humidity;
 
         // Assemble the record
         let record = SensorRecord {
             timestamp: Utc::now().to_rfc3339(),
             location: "Parivarthana_Machine_1".to_string(),
             vibration: VibrationData {
-                avg_g: v_peak * 0.7, // Simulated average
-                peak_g: v_peak,
+                is_vibrating,
             },
             temperature: TemperatureData {
                 current_c: t_curr,
+                humidity_percent: h_curr,
             },
             audio: AudioData {
-                dominant_freq_hz: a_freq,
-                amplitude_db: 75.0, // Simulated decibel reading
+                is_loud,
             },
         };
 
@@ -111,22 +120,4 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("Target logging duration reached. Shutting down safely.");
     Ok(())
-}
-
-// ==========================================
-// Dummy functions simulating hardware
-// ==========================================
-fn read_vibration_peak() -> f32 {
-    // Math to read I2C registers from ADXL345 would go here
-    1.2 
-}
-
-fn read_temperature() -> f32 {
-    // Read from an IR temp sensor or thermocouple
-    45.5 
-}
-
-fn read_audio_frequency() -> f32 {
-    // Fast Fourier Transform logic for microphone input
-    250.0 
 }
